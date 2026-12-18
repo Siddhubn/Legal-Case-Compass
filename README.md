@@ -1,5 +1,7 @@
 # Legal Case Compass (LCC): AI Legal Navigator for Litigants ⚖️🚀
 
+**Live site:** https://siddhubn.github.io/Legal-Case-Compass/
+
 Legal Case Compass (LCC) is an enhanced, AI-assisted Legal Intelligent system engineered to bridge the "comprehension gap" in the Indian judicial system. The platform processes unstructured legal PDFs—such as court orders, petitions, and notices—and converts them into verified, plain-language insights and role-specific strategic roadmaps, making justice visually transparent and legally accessible.
 
 ---

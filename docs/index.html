@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Legal Case Compass — Upload a court PDF and get plain-language help</title>
+  <meta name="description" content="Legal Case Compass is a Flask app that reads Indian court PDFs, writes plain and legal summaries, and searches a local ChromaDB of judgments for similar cases.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0b">
+  <link rel="canonical" href="https://siddhubn.github.io/Legal-Case-Compass/">
+  <meta property="og:title" content="Legal Case Compass">
+  <meta property="og:description" content="Legal Case Compass is a Flask app that reads Indian court PDFs, writes plain and legal summaries, and searches a local ChromaDB of judgments for similar cases.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://siddhubn.github.io/Legal-Case-Compass/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#content">Legal Case Compass</a>
+      <nav class="site-nav" aria-label="Sections">
+        <ul>
+          <li><a href="#what">What it is</a></li>
+          <li><a href="#used">Where it's used</a></li>
+          <li><a href="#run">Run locally</a></li>
+          <li><a href="#stack">Tech stack</a></li>
+          <li><a href="#future">Future scope</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="content">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="kicker">Python · Flask</p>
+          <h1 id="content" tabindex="-1">Legal Case Compass</h1>
+          <p class="tagline">Upload a court PDF, get a plain-language summary and a legal summary, then see similar Supreme Court precedents from a local vector store.</p>
+          <ul class="badges" aria-label="Technologies">
+            <li>Python</li>
+            <li>Flask</li>
+            <li>Gemini</li>
+            <li>ChromaDB</li>
+            <li>Ollama</li>
+            <li>PyMuPDF</li>
+          </ul>
+          <div class="hero-actions">
+            <a class="btn btn-github" href="https://github.com/Siddhubn/Legal-Case-Compass">View on GitHub</a>
+          </div>
+        </div>
+        <aside class="hero-aside">
+          <svg class="mark" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+            <circle cx="80" cy="80" r="54" stroke="#ffffff" stroke-width="3"/>
+            <circle cx="80" cy="80" r="6" fill="#e10600"/>
+            <path d="M80 80 L80 34" stroke="#e10600" stroke-width="3" stroke-linecap="round"/>
+            <path d="M80 80 L118 98" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M80 26 v8M80 126 v8M26 80 h8M126 80 h8" stroke="#a3a3a3" stroke-width="2"/>
+            <rect x="18" y="18" width="28" height="28" stroke="#e10600" stroke-width="3"/>
+            <rect x="114" y="114" width="28" height="28" stroke="#ffffff" stroke-width="3"/>
+          </svg>
+          <dl class="aside-facts">
+            <div>
+              <dt>Input</dt>
+              <dd>PDF court documents</dd>
+            </div>
+            <div>
+              <dt>Summaries</dt>
+              <dd>story + legal text</dd>
+            </div>
+            <div>
+              <dt>Search</dt>
+              <dd>local ChromaDB index</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="what" aria-labelledby="what-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">01</p>
+          <h2 id="what-heading">What it is</h2>
+        </div>
+        <div class="prose">
+          <p>Legal Case Compass is a Flask site you run on your own machine. You upload an Indian court PDF, pick whether you are the plaintiff or the defendant, and the app extracts the text with PyMuPDF.</p>
+          <p>It then writes two summaries: a plain-language story of what happened, and a shorter legal summary of sections, dates, and rulings. Those summaries feed a RAG step that searches a local ChromaDB collection named <code>legal_brain_universal</code> for similar judgment chunks and returns role-specific follow-ups plus source paths.</p>
+          <p>When Gemini is reachable, the app uses the <code>gemini-2.5-flash</code> model. If you force offline mode, it tries Ollama at <code>localhost:11434</code> with the <code>mistral</code> model, then falls back to a local GGUF Mistral loaded through <code>llama-cpp-python</code> when that file is present.</p>
+        </div>
+        <div class="card-grid">
+          <article class="card">
+            <h3>Landing and app</h3>
+            <p><code>/</code> serves <code>home.html</code>. The upload UI lives at <code>/app</code> and uses <code>index.html</code>. Login, register, and a saved-analyses dashboard are separate pages.</p>
+          </article>
+          <article class="card">
+            <h3>Analyze a PDF</h3>
+            <p><code>POST /analyze</code> accepts a <code>.pdf</code> file and a <code>user_role</code> form field. Non-PDF uploads are rejected. The pipeline reads text, builds both summaries, then runs the RAG answer.</p>
+          </article>
+          <article class="card">
+            <h3>Role-aware advice</h3>
+            <p>The RAG prompts change when the role is <code>plaintiff</code> or <code>defendant</code>. The response includes analysis fields, precedent source paths, and sample lawyer suggestions by simple keyword category.</p>
+          </article>
+          <article class="card">
+            <h3>Cached searches</h3>
+            <p>Search queries are built from hashes of the legal summary and cached in <code>search_cache.json</code> so the same document tends to return the same sources.</p>
+          </article>
+          <article class="card">
+            <h3>Accounts and history</h3>
+            <p>Users are stored in <code>users.sqlite3</code> with Werkzeug password hashes. Logged-in analyses are saved and listed from <code>/my_analyses</code> and the dashboard.</p>
+          </article>
+          <article class="card">
+            <h3>Source files</h3>
+            <p><code>/get-file/&lt;path&gt;</code> serves a file from the project folder so linked judgment sources can be opened in the browser.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="used" aria-labelledby="used-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">02</p>
+          <h2 id="used-heading">Where it's used</h2>
+        </div>
+        <div class="prose">
+          <p>You run this yourself. It is not a hosted legal advice service. It fits when you have a court PDF and want a readable summary plus pointers to similar indexed judgments before you talk to a lawyer.</p>
+        </div>
+        <div class="split-grid">
+          <article class="card">
+            <h3>A judgment or order PDF</h3>
+            <p>Upload the file at <code>/app</code>, choose your role, and read the story summary beside the legal summary.</p>
+          </article>
+          <article class="card">
+            <h3>Finding similar precedents</h3>
+            <p>Use the returned source list from the local vector store to open nearby judgment chunks through <code>/get-file/</code>.</p>
+          </article>
+          <article class="card">
+            <h3>Keeping past runs</h3>
+            <p>Register, sign in, and open <code>/dashboard</code> to reload analyses saved under your account.</p>
+          </article>
+          <article class="card">
+            <h3>Offline-ish runs</h3>
+            <p>With <code>FORCE_MODE</code> set to offline in <code>app.py</code>, generation goes through Ollama or the local GGUF model instead of Gemini.</p>
+          </article>
+        </div>
+        <p class="prose">The README disclaimer still applies: this is an informational aid, not a substitute for a qualified attorney.</p>
+      </div>
+    </section>
+
+    <section class="section" id="run" aria-labelledby="run-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">03</p>
+          <h2 id="run-heading">Run it locally</h2>
+        </div>
+        <div class="prose">
+          <h3>Prerequisites</h3>
+          <ul class="plain-list">
+            <li>Python 3.10 or newer (the README asks for 3.10+).</li>
+            <li>A <code>GEMINI_API_KEY</code> in a local <code>.env</code> file. <code>app.py</code> exits on startup if that key is missing.</li>
+            <li>A built ChromaDB folder at <code>legal_db_universal</code> with collection <code>legal_brain_universal</code>. The app exits if that path cannot be opened. That folder is not in the current tree; build it with the script below after you add the source PDFs.</li>
+            <li>Optional for offline mode: Ollama running with a <code>mistral</code> model, and/or the GGUF file at <code>offline-access/mistral-7b-instruct-v0.2.Q4_K_M.gguf</code>.</li>
+          </ul>
+        </div>
+
+        <div class="copyable">
+          <div class="code-bar">
+            <p class="block-label">Clone and install</p>
+            <div class="copy">
+            <button type="button" class="copy-button" command="--copy" commandfor="cmd-install" aria-label="Copy install commands">
+              <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"></use></svg>
+              <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"></use></svg>
+            </button>
+            <span class="tip" role="status"></span>
+            </div>
+          </div>
+          <pre tabindex="0"><code id="cmd-install">git clone https://github.com/Siddhubn/Legal-Case-Compass.git
+cd Legal-Case-Compass
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt</code></pre>
+        </div>
+        <p>On Windows, activate with <code>venv\Scripts\activate</code> instead of <code>source venv/bin/activate</code>.</p>
+        <p>The README clone block still points at a <code>yourusername</code> placeholder URL. The commands above use the real repository. The README also names <code>build_vector_db.py</code> and <code>flask run</code>; those do not match the files here, so the steps below follow <code>app.py</code> and <code>build_database_universal.py</code>.</p>
+
+        <h3>Environment variables</h3>
+        <p>There is no <code>.env.example</code> in the repo. <code>python-dotenv</code> loads a <code>.env</code> from the project folder if you create one. Names only, no values:</p>
+        <dl class="env-list">
+          <div>
+            <dt>GEMINI_API_KEY</dt>
+            <dd>Required. Read by <code>app.py</code> (and by <code>build_database.py</code>). Startup prints a fatal error and exits if it is unset.</dd>
+          </div>
+          <div>
+            <dt>FLASK_SECRET_KEY</dt>
+            <dd>Optional. Session cookie secret. If it is unset, the app uses the fallback <code>dev_secret_change_me</code>.</dd>
+          </div>
+        </dl>
+        <p>The README lists <code>GOOGLE_API_KEY</code>, <code>SECRET_KEY</code>, <code>CHROMA_DB_PATH</code>, <code>FLASK_APP</code>, and <code>FLASK_ENV</code>. The current <code>app.py</code> does not read those names. The Chroma path is hardcoded as <code>legal_db_universal</code>.</p>
+
+        <div class="copyable">
+          <div class="code-bar">
+            <p class="block-label">Build the universal vector store</p>
+            <div class="copy">
+            <button type="button" class="copy-button" command="--copy" commandfor="cmd-db" aria-label="Copy database build command">
+              <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"></use></svg>
+              <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"></use></svg>
+            </button>
+            <span class="tip" role="status"></span>
+            </div>
+          </div>
+          <pre tabindex="0"><code id="cmd-db">python build_database_universal.py</code></pre>
+        </div>
+        <p>That script expects <code>indian_constitution.pdf</code>, <code>ipc_sections/ipc.pdf</code>, <code>cpc_sections/cpc.pdf</code>, and PDFs under <code>supreme_court_judgments/2012</code> through <code>2019</code>. None of those source trees are in the current checkout. Related helpers <code>build_database.py</code>, <code>build_database_chroma.py</code>, <code>merge_databases.py</code>, and <code>compare_databases.py</code> build or inspect other database layouts.</p>
+
+        <div class="copyable">
+          <div class="code-bar">
+            <p class="block-label">Start</p>
+            <div class="copy">
+            <button type="button" class="copy-button" command="--copy" commandfor="cmd-run" aria-label="Copy start command">
+              <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"></use></svg>
+              <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"></use></svg>
+            </button>
+            <span class="tip" role="status"></span>
+            </div>
+          </div>
+          <pre tabindex="0"><code id="cmd-run">python app.py</code></pre>
+        </div>
+        <p><code>app.py</code> calls <code>app.run(debug=True, port=5000, use_reloader=False)</code>. Then open:</p>
+        <ul class="route-list">
+          <li><code>http://127.0.0.1:5000/</code> landing page</li>
+          <li><code>http://127.0.0.1:5000/app</code> upload and analysis UI</li>
+          <li><code>http://127.0.0.1:5000/login</code> sign in</li>
+          <li><code>http://127.0.0.1:5000/register</code> create an account</li>
+          <li><code>http://127.0.0.1:5000/dashboard</code> saved analyses (requires login)</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="stack" aria-labelledby="stack-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">04</p>
+          <h2 id="stack-heading">Tech stack</h2>
+        </div>
+        <ul class="stack">
+          <li>
+            <strong>Python and Flask</strong>
+            <p>Single-module app in <code>app.py</code>, Jinja templates under <code>templates/</code>, logo in <code>static/lcc_logo.png</code>. Templates load Tailwind from the CDN.</p>
+          </li>
+          <li>
+            <strong>google-generativeai</strong>
+            <p>Online path uses <code>gemini-2.5-flash</code> for generation and can call <code>models/text-embedding-004</code> through <code>get_gemini_embedding</code>, though the live search path passes text into ChromaDB instead.</p>
+          </li>
+          <li>
+            <strong>ChromaDB</strong>
+            <p>Persistent client at <code>legal_db_universal</code>, collection <code>legal_brain_universal</code>. Built by <code>build_database_universal.py</code> with ChromaDB's built-in embeddings.</p>
+          </li>
+          <li>
+            <strong>PyMuPDF (fitz)</strong>
+            <p>Extracts text from uploaded PDFs and from the judgment PDFs used when building the database.</p>
+          </li>
+          <li>
+            <strong>langchain-text-splitters</strong>
+            <p><code>RecursiveCharacterTextSplitter</code> chunks source PDFs in the build scripts (chunk size 1500, overlap 150).</p>
+          </li>
+          <li>
+            <strong>Ollama and llama-cpp-python</strong>
+            <p>Offline generation: HTTP to Ollama's <code>/api/generate</code>, then optional local GGUF via <code>Llama</code>.</p>
+          </li>
+          <li>
+            <strong>SQLite and Werkzeug</strong>
+            <p>Users and analyses in <code>users.sqlite3</code> through the stdlib <code>sqlite3</code> module. Passwords use <code>generate_password_hash</code> / <code>check_password_hash</code>.</p>
+          </li>
+          <li>
+            <strong>python-dotenv, bleach, requests</strong>
+            <p><code>python-dotenv</code> loads <code>.env</code>. <code>bleach</code> is listed in <code>requirements.txt</code> but is not imported by <code>app.py</code> (it is used in <code>app_gemini_backup.py</code>). <code>requests</code> is imported for Ollama and connectivity checks and is not listed in <code>requirements.txt</code>.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="future" aria-labelledby="future-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">05</p>
+          <h2 id="future-heading">Future scope</h2>
+        </div>
+        <div class="prose">
+          <p>These are the next steps already implied by the code and the docs, not a new product plan.</p>
+        </div>
+        <ol class="steps">
+          <li>Ship or document how to recreate <code>legal_db_universal</code>. The app refuses to start without it, and the large Chroma files were removed from the repository.</li>
+          <li>Align the README with the code: use <code>GEMINI_API_KEY</code> and <code>FLASK_SECRET_KEY</code>, point the clone URL at <code>Siddhubn/Legal-Case-Compass</code>, and replace <code>build_vector_db.py</code> / <code>flask run</code> with <code>build_database_universal.py</code> / <code>python app.py</code>.</li>
+          <li>Wire the legitimacy check that <code>templates/index.html</code> already expects. <code>app_gemini_backup.py</code> implements <code>legitimacy_check</code> and PDF magic-byte validation; the active <code>app.py</code> <code>/analyze</code> path does not return those fields.</li>
+          <li>Import and use <code>bleach</code>, or drop it from <code>requirements.txt</code>. It is only referenced from the backup module today.</li>
+          <li>Add <code>requests</code> to <code>requirements.txt</code>, since <code>app.py</code> imports it for Ollama and the online check.</li>
+          <li>Import <code>sys</code> at module scope. <code>analyze_document</code> calls <code>sys.stdout.flush()</code>, but <code>import sys</code> currently sits only under the <code>__main__</code> block.</li>
+          <li>Add a <code>.env.example</code> that names the two variables the code actually reads.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Built by <a href="https://github.com/Siddhubn">Siddharth B N</a></p>
+    </div>
+  </footer>
+
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="8" y="8" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75"></rect>
+      <path d="M16 8V5H4v12h3" fill="none" stroke="currentColor" stroke-width="1.75"></path>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M5 12.5 10 17.5 19 7.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+    </symbol>
+  </svg>
+  <script src="script.js"></script>
+</body>
+</html>
